@@ -1,7 +1,8 @@
-package pages;
+package ru.praktikum.qa.pages;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -11,74 +12,80 @@ public class MainPage {
     private final WebDriver driver;
     private final WebDriverWait wait;
 
-    // Локатор для верхней кнопки "Заказать"
+    // Заголовок раздела «Вопросы о важном»
+    private final By faqSectionTitle = By.xpath("//*[text()='Вопросы о важном']");
+
+    // Кнопка «Заказать» в шапке сайта (верхняя)
     private final By orderButtonTop = By.xpath("//button[contains(@class, 'Button_Button') and text()='Заказать']");
 
-    // Локатор для нижней кнопки "Заказать"
+    // Кнопка «Заказать» под описанием самоката (нижняя, крупная)
     private final By orderButtonBottom = By.xpath("//div[contains(@class, 'Home_FinishButton')]//button[text()='Заказать']");
 
-    // Локатор для заголовка раздела "Вопросы о важном"
-    private final By faqSection = By.xpath("//*[text()='Вопросы о важном']");
+    // Кнопка «да все привыкли» в баннере cookies (внизу страницы)
+    private final By cookieAcceptButton = By.xpath("//button[text()='да все привыкли']");
 
-    // Локатор для заголовка вопроса в FAQ (используется с индексом)
-    private final String questionHeaderLocator = "//div[@id='accordion__heading-%d']//div[@class='accordion__button']";
+    // Шаблон локатора для клика по заголовку вопроса (например, 'accordion__heading-0')
+    private final String questionHeadingLocator = "//div[@id='accordion__heading-%d']";
 
-    // Локатор для ответа на вопрос в FAQ (используется с индексом)
-    private final String questionAnswerLocator = "//div[@id='accordion__panel-%d']//p";
+    // Шаблон локатора для получения текста вопроса (внутри заголовка)
+    private final String questionTextLocator = "//div[@id='accordion__heading-%d']//div[@class='accordion__button']";
 
-    // Локатор для клика по вопросу в FAQ (используется с индексом)
-    private final String questionClickLocator = "//div[@id='accordion__heading-%d']";
+    // Шаблон локатора для получения текста ответа под вопросом
+    private final String answerTextLocator = "//div[@id='accordion__panel-%d']//p";
 
     public MainPage(WebDriver driver) {
         this.driver = driver;
         this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
-    // Открытие главной страницы и ожидание загрузки раздела "Вопросы о важном"
     public void open() {
+        // Открываем главную страницу тренажёра (исправлен URL — убраны лишние пробелы)
         driver.get("https://qa-scooter.praktikum-services.ru/");
-        wait.until(ExpectedConditions.visibilityOfElementLocated(faqSection));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(faqSectionTitle));
     }
 
-    // Клик по верхней кнопке "Заказать"
+    public void acceptCookiesIfPresent() {
+        try {
+            WebDriverWait shortWait = new WebDriverWait(driver, Duration.ofSeconds(3));
+            WebElement button = shortWait.until(ExpectedConditions.elementToBeClickable(cookieAcceptButton));
+            button.click();
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(cookieAcceptButton));
+        } catch (Exception e) {
+            // Если баннер cookies не появился — пропускаем (нормально)
+        }
+    }
+
     public void clickOrderButtonTop() {
         wait.until(ExpectedConditions.elementToBeClickable(orderButtonTop)).click();
     }
 
-    // Клик по нижней кнопке "Заказать" (с предварительной прокруткой)
     public void clickOrderButtonBottom() {
+        WebElement button = driver.findElement(orderButtonBottom);
         ((org.openqa.selenium.JavascriptExecutor) driver)
-                .executeScript("arguments[0].scrollIntoView(true);", driver.findElement(orderButtonBottom));
+                .executeScript("arguments[0].scrollIntoView({block: 'center'});", button);
         wait.until(ExpectedConditions.elementToBeClickable(orderButtonBottom)).click();
     }
 
-    // Получение текста вопроса по индексу (0–7)
     public String getQuestionText(int index) {
-        By locator = By.xpath(String.format(questionHeaderLocator, index));
+        By locator = By.xpath(String.format(questionTextLocator, index));
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator)).getText();
     }
 
-    // Клик по вопросу по индексу (0–7)
     public void clickQuestion(int index) {
-        By locator = By.xpath(String.format(questionClickLocator, index));
-        wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
-    }
-
-    // Получение текста ответа по индексу (0–7)
-    public String getAnswerText(int index) {
-        By locator = By.xpath(String.format(questionAnswerLocator, index));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
-        return driver.findElement(locator).getText();
-    }
-
-    // Проверка, отображается ли ответ на вопрос в FAQ по индексу (0–7)
-    public boolean isFAQAnswerDisplayed(int index) {
-        By locator = By.xpath(String.format(questionAnswerLocator, index));
+        By locator = By.xpath(String.format(questionHeadingLocator, index));
+        WebElement question = wait.until(ExpectedConditions.elementToBeClickable(locator));
+        ((org.openqa.selenium.JavascriptExecutor) driver)
+                .executeScript("arguments[0].scrollIntoView({block: 'center', behavior: 'smooth'});", question);
         try {
-            wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
-            return true;
-        } catch (Exception e) {
-            return false;
+            Thread.sleep(200);
+        } catch (InterruptedException ignored) {
         }
+        ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("arguments[0].click();", question);
+    }
+
+    public String getAnswerText(int index) {
+        By locator = By.xpath(String.format(answerTextLocator, index));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        return driver.findElement(locator).getText().trim();
     }
 }

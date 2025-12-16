@@ -1,40 +1,41 @@
 package ru.praktikum.qa.tests;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import ru.praktikum.qa.pages.MainPage;
 
-public class FAQTests extends BaseTest {
+import java.util.stream.Stream;
 
-    @Test
-    public void testFAQSection() {
+import static org.junit.jupiter.api.Assertions.*;
+
+public class FAQTestsChrome extends BaseTest {
+
+
+    static Stream<Arguments> faqTestData() {
+        return Stream.of(
+                Arguments.of(0, "Сутки — 400 рублей. Оплата курьеру — наличными или картой."),
+                Arguments.of(1, "Пока что у нас так: один заказ — один самокат. Если хотите покататься с друзьями, можете просто сделать несколько заказов — один за другим."),
+                Arguments.of(2, "Допустим, вы оформляете заказ на 8 мая. Мы привозим самокат 8 мая в течение дня. Отсчёт времени аренды начинается с момента, когда вы оплатите заказ курьеру. Если мы привезли самокат 8 мая в 20:30, суточная аренда закончится 9 мая в 20:30."),
+                Arguments.of(3, "Только начиная с завтрашнего дня. Но скоро станем расторопнее."),
+                Arguments.of(4, "Пока что нет! Но если что-то срочное — всегда можно позвонить в поддержку по красивому номеру 1010."),
+                Arguments.of(5, "Самокат приезжает к вам с полной зарядкой. Этого хватает на восемь суток — даже если будете кататься без передышек и во сне. Зарядка не понадобится."),
+                Arguments.of(6, "Да, пока самокат не привезли. Штрафа не будет, объяснительной записки тоже не попросим. Все же свои."),
+                Arguments.of(7, "Да, обязательно. Всем самокатов! И Москве, и Московской области.")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("faqTestData")
+    void CorrectAnswerForQuestion(int index, String expectedAnswer) {
         MainPage mainPage = new MainPage(driver);
         mainPage.open();
 
-        // Проверяем каждый вопрос в разделе "Вопросы о важном" (всего 8)
-        String[] expectedAnswers = {
-                "Сутки — 400 рублей. Оплата курьеру — наличными или картой.",
-                "Пока что у нас так: один заказ — один самокат. Если хотите покататься с друзьями, можете просто сделать несколько заказов — один за другим.",
-                "Допустим, вы оформляете заказ на 8 мая. Мы привозим самокат 8 мая в течение дня. Отсчёт времени аренды начинается с момента, когда вы оплатите заказ курьеру. Если мы привезли самокат 8 мая в 20:30, суточная аренда закончится 9 мая в 20:30.",
-                "Только начиная с завтрашнего дня. Но скоро станем расторопнее.",
-                "Пока что нет! Но если что-то срочное — всегда можно позвонить в поддержку по красивому номеру 1010.",
-                "Самокат приезжает к вам с полной зарядкой. Этого хватает на восемь суток — даже если будете кататься без передышек и во сне. Зарядка не понадобится.",
-                "Да, пока самокат не привезли. Штрафа не будет, объяснительной записки тоже не попросим. Все же свои.",
-                "Да, обязательно. Всем самокатов! И Москве, и Московской области."
-        };
+        mainPage.clickQuestion(index);
+        String actualAnswer = mainPage.getAnswerText(index);
 
-        for (int i = 0; i < 8; i++) {
-            // Кликаем по i-му вопросу
-            mainPage.clickQuestion(i);
-
-            // Получаем текст ответа
-            String actualAnswer = mainPage.getAnswerText(i);
-
-            // Проверяем, что ответ не пустой и совпадает с ожидаемым
-            Assertions.assertNotNull(actualAnswer, "Ответ на вопрос " + i + " не должен быть null");
-            Assertions.assertFalse(actualAnswer.isEmpty(), "Ответ на вопрос " + i + " не должен быть пустым");
-            Assertions.assertEquals(expectedAnswers[i], actualAnswer.trim(),
-                    "Текст ответа на вопрос " + i + " не совпадает с ожидаемым");
-        }
+        assertNotNull(actualAnswer, "Ответ не должен быть null");
+        assertFalse(actualAnswer.isEmpty(), "Ответ не должен быть пустым");
+        assertEquals(expectedAnswer, actualAnswer.trim(), "Текст ответа не совпадает");
     }
 }
